@@ -5,7 +5,7 @@ const PDFJS_WORKER_URL = new URL(`assets/pdf.worker.min.js?v=${PDFJS_VERSION}`, 
 
 const APP_STORAGE_SCOPE = getAppStorageScope();
 const APP_RELEASE_VERSION = "1.0";
-const APP_BUILD_VERSION = "1.17";
+const APP_BUILD_VERSION = "1.18";
 const UPDATE_CHECK_SESSION_KEY = `${APP_STORAGE_SCOPE}.updateCheck`;
 const SW_RELOAD_SESSION_KEY = `${APP_STORAGE_SCOPE}.serviceWorkerReload`;
 const STORAGE_KEYS = {
@@ -1730,8 +1730,18 @@ async function loadLibrary() {
     ...importedItems
   ];
   const deleted = deletedItemIds();
+  const additions = window.PRIMARY_2027_LYRIC_CARDS || [];
   const baseItems = catalogItems.filter(item => item?.id && !deleted.has(item.id));
   state.data.items = normalizeBuiltInLyricCardTitles(applyLocalItemEdits(baseItems));
+  // Keep a device's personal card and its references when titles overlap.
+  const known = new Set(state.data.items.filter(item => item.type === "card")
+    .map(item => textCardKey(item.title)));
+  for (const card of additions) {
+    if (deleted.has(card.id) || known.has(textCardKey(card.title))) continue;
+    catalogItems.push(card);
+    state.data.items.push(...applyLocalItemEdits([card]));
+    known.add(textCardKey(card.title));
+  }
   state.itemsById = new Map(state.data.items.map((item) => [item.id, item]));
   state.data.setlists.push(primaryLyricsList(catalogItems));
 }
@@ -2099,7 +2109,27 @@ function syncStarterLists(lists) {
     const starterEntries = (starter.entries || []).filter((entry) => state.itemsById.has(entry.itemId));
 
     const existing = listById.get(starter.id);
-    if (applied.has(starter.id) && existing) return;
+    if (applied.has(starter.id) && existing) {
+      if (starter.id !== "setlist-primary-songs-2027-lyrics") return;
+      // Offer each new catalog song once. Respect subsequent removals and custom order.
+      for (const card of window.PRIMARY_2027_LYRIC_CARDS || []) {
+        const marker = starter.id + ":" + card.id;
+        if (applied.has(marker)) continue;
+        const entry = starterEntries.find(e => e.itemId === card.id ||
+          textCardKey(state.itemsById.get(e.itemId).title) === textCardKey(card.title));
+        if (entry && !existing.entries.some(e => e.itemId === entry.itemId)) {
+          const next = existing.entries.findIndex(e => {
+            const item = state.itemsById.get(e.itemId);
+            return item && compareTitle(item, state.itemsById.get(entry.itemId)) > 0;
+          });
+          existing.entries.splice(next < 0 ? existing.entries.length : next, 0, { ...entry });
+          listsChanged = true;
+        }
+        applied.add(marker);
+        appliedChanged = true;
+      }
+      return;
+    }
 
     if (existing) {
       const existingItems = new Set((existing.entries || []).map((entry) => entry.itemId));
@@ -2115,6 +2145,9 @@ function syncStarterLists(lists) {
       listsChanged = true;
     }
 
+    if (starter.id === "setlist-primary-songs-2027-lyrics") {
+      for (const card of window.PRIMARY_2027_LYRIC_CARDS || []) applied.add(starter.id + ":" + card.id);
+    }
     applied.add(starter.id);
     appliedChanged = true;
   });
