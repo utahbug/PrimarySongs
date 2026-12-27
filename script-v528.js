@@ -5,7 +5,7 @@ const PDFJS_WORKER_URL = new URL(`assets/pdf.worker.min.js?v=${PDFJS_VERSION}`, 
 
 const APP_STORAGE_SCOPE = getAppStorageScope();
 const APP_RELEASE_VERSION = "1.0";
-const APP_BUILD_VERSION = "1.16";
+const APP_BUILD_VERSION = "1.17";
 const UPDATE_CHECK_SESSION_KEY = `${APP_STORAGE_SCOPE}.updateCheck`;
 const SW_RELOAD_SESSION_KEY = `${APP_STORAGE_SCOPE}.serviceWorkerReload`;
 const STORAGE_KEYS = {
@@ -141,6 +141,7 @@ const CALENDAR_LIST_IDS = new Set([
 ]);
 const STARTER_LIST_ORDER = [
   "primary-songs-2027",
+  "primary-songs-2027-lyrics",
   "primary-songs-all-2017",
   "hymn-option-2027",
   "primary-songs-2026",
@@ -1684,7 +1685,7 @@ function hydrateLocalImages(container) {
       }
       const url = URL.createObjectURL(file);
       const img = new Image();
-      img.alt = slot.dataset.imageAlt || "Text image";
+      img.alt = slot.dataset.imageAlt || "card image";
       img.onload = () => URL.revokeObjectURL(url);
       img.src = url;
       slot.replaceChildren(img);
@@ -1723,13 +1724,50 @@ async function loadLibrary() {
   state.data = mergeDefaultStarterData(libraryData || cloneData(DEFAULT_LIBRARY_DATA));
   repairCalledToServeMetadataEdits();
   const importedItems = cleanupImportedItemDuplicates();
-  const baseItems = [
+  const catalogItems = [
     ...(state.data.items || []),
     ...BUILT_IN_LINKS,
     ...importedItems
-  ].filter((item) => item?.id && !deletedItemIds().has(item.id));
+  ];
+  const deleted = deletedItemIds();
+  const baseItems = catalogItems.filter(item => item?.id && !deleted.has(item.id));
   state.data.items = normalizeBuiltInLyricCardTitles(applyLocalItemEdits(baseItems));
   state.itemsById = new Map(state.data.items.map((item) => [item.id, item]));
+  state.data.setlists.push(primaryLyricsList(catalogItems));
+}
+
+function textCardKey(title) {
+  const key = normalize(title).normalize("NFKD")
+    .replace(/\b(?:lyrics|text|page|pg|cs|hfhc|hymns?|children['’]?s songbook)\b/g, "")
+    .replace(/\b[0-9]{1,4}[ab]?\b/g, "")
+    .replace(/&/g, "and")
+    .replace(/[^a-z0-9]/g, "");
+  const aliases = new Map([
+    ["iwillfollowgodsplanforme", "iwillfollowgodsplan"],
+    ["ibelongtothechurchofjesuschrist", "thechurchofjesuschrist"],
+    ["ibelongtothechurchofjesuschristoflatterdaysaints", "thechurchofjesuschrist"]
+  ]);
+  return aliases.get(key) || key;
+}
+
+function primaryLyricsList(catalogItems) {
+  // Match original titles before device edits so a renamed card keeps its identity.
+  const originals = new Map(catalogItems.filter(Boolean).map(item => [item.id, item.title]));
+  const scheduled = new Set(PRIMARY_ALL_IDS.map(id =>
+    textCardKey(PRIMARY_2027_TITLES[id] || originals.get(id))
+  ).filter(Boolean));
+  const matches = new Map();
+  for (const item of state.data.items) {
+    if (item.type !== "card") continue;
+    const key = [originals.get(item.id), item.title].map(textCardKey)
+      .find(candidate => scheduled.has(candidate));
+    if (key && !matches.has(key)) matches.set(key, item);
+  }
+  return {
+    id: "primary-songs-2027-lyrics",
+    title: "2027 Primary Songs (Lyrics)",
+    items: [...matches.values()].sort(compareTitle).map(item => ({ itemId: item.id }))
+  };
 }
 
 function normalizeBuiltInLyricCardTitles(items) {
@@ -2522,7 +2560,7 @@ function getCardSubtypeFromForm() {
     return normalizeCardSubtype(el.importCardSubtype.value);
   }
   const custom = normalizeCardSubtype(el.importCardSubtypeCustom.value);
-  if (!custom) throw new Error("Enter a custom Text subtype before saving.");
+  if (!custom) throw new Error("Enter a custom card subtype before saving.");
   return custom;
 }
 
@@ -2542,11 +2580,11 @@ function applyImportContext() {
     : "Title";
   el.importTitleField.required = titleRequired;
   el.importDialogTitle.textContent = editing
-    ? `Edit ${type === "link" ? "link" : type === "card" ? "Text" : "item"}`
+    ? `Edit ${type === "link" ? "link" : type === "card" ? "Lyrics" : "item"}`
     : context === "links"
       ? "Add link"
       : context === "cards"
-        ? "New Text"
+        ? "New Lyrics"
         : "Add item";
   el.importSaveButton.innerHTML = "&#10003;";
   el.importSaveButton.setAttribute("aria-label", editing ? "Save changes" : "Save");
@@ -2778,7 +2816,7 @@ function handleCardImageControlClick(event) {
     state.selectedCardImage = null;
     syncCardEditorToHiddenField();
     updateCardImageControls();
-    setImportStatus("Image removed from this Text item.");
+    setImportStatus("Image removed from this card.");
   }
 }
 
@@ -2797,7 +2835,7 @@ async function handleInlineCardImageSelected(event) {
     updateCardImageControls();
     setImportStatus("Image added as a thumbnail. Choose its size below the image.");
   } catch {
-    setImportStatus("That photo could not be inserted into the Text item.", true);
+    setImportStatus("That photo could not be inserted into the card.", true);
   } finally {
     event.target.value = "";
   }
@@ -3054,7 +3092,7 @@ async function buildImportedItemFromForm() {
 
   if (type === "card") {
     if (findDuplicateImportedItem(item)) {
-      throw new Error("That Text item already appears in the app.");
+      throw new Error("That card already appears in the app.");
     }
     await addCardImageFromForm(item.id, item);
   }
@@ -3077,7 +3115,7 @@ async function addCardImageFromForm(itemId, fields) {
 function buildEditableFieldsFromForm(type, fallbackTitle = "Untitled Item") {
   const enteredTitle = el.importTitleField.value.trim();
   if (type === "card" && !enteredTitle) {
-    throw new Error("Enter a title before saving the Text item.");
+    throw new Error("Enter a title before saving the card.");
   }
   const title = enteredTitle || fallbackTitle;
   const fields = {
@@ -3145,7 +3183,7 @@ function getImportFallbackTitle(type) {
     return "Untitled Link";
   }
 
-  if (type === "card") return "Untitled Text";
+  if (type === "card") return "Untitled Lyrics";
   if (type === "image") return "Untitled Image";
   if (type === "note") return "Untitled Note";
   return "Untitled Item";
@@ -3180,11 +3218,7 @@ function getImportedItems() {
 }
 
 function cleanupImportedItemDuplicates() {
-  const savedImported = getImportedItems();
-  const imported = savedImported.filter((item) => !isEmptyUntitledCard(item));
-  if (imported.length !== savedImported.length) {
-    writeJson(STORAGE_KEYS.importedItems, imported);
-  }
+  const imported = getImportedItems();
   const seen = new Map();
   const builtInByTitleType = new Map();
   const duplicateMap = new Map();
@@ -3198,6 +3232,12 @@ function cleanupImportedItemDuplicates() {
   });
 
   imported.forEach((item) => {
+    // A personal lyrics card can have the same title as a starter but different
+    // formatting, content, or references. Never discard it during startup.
+    if (item.type === "card") {
+      cleaned.push(item);
+      return;
+    }
     const builtInMatch = builtInByTitleType.get(`${item.type}|${normalize(item.title)}`);
     if (builtInMatch) {
       duplicateMap.set(item.id, builtInMatch.id);
@@ -3224,23 +3264,6 @@ function cleanupImportedItemDuplicates() {
   writeJson(STORAGE_KEYS.importedItems, cleaned);
   remapDuplicateItemReferences(duplicateMap);
   return cleaned;
-}
-
-function isEmptyUntitledCard(item) {
-  if (item?.type !== "card" || normalize(item.title) !== "untitled card") return false;
-  const cardText = item.cardHtml ? htmlToPlainText(item.cardHtml) : "";
-  const content = Array.isArray(item.content) ? item.content.join(" ") : item.content;
-  return ![
-    cardText,
-    content,
-    item.lyricsText,
-    item.body,
-    item.notes,
-    item.imageFileId,
-    item.imageData,
-    item.imageUrl,
-    item.imageFileName
-  ].some((value) => normalizeVisibleText(value));
 }
 
 function findDuplicateImportedItem(item, imported = getImportedItems()) {
@@ -4407,7 +4430,7 @@ function renderCards() {
     reorderCards: true,
     hideMeta: true,
     emptyTitle: "",
-    emptyMessage: "Create Text for easy-to-read lyrics, notes, cues, teaching material, and images."
+    emptyMessage: "Create a card for lyrics, notes, cues, teaching material, or images."
   });
   updateBatchDeleteControls("cards");
 }
@@ -4467,7 +4490,7 @@ function renderFavorites() {
     el.favoritesContent.classList.remove("compact-index-list");
     el.favoritesContent.classList.remove("favorite-list");
     el.favoritesContent.classList.remove("favorite-reorder-list");
-    el.favoritesContent.innerHTML = `<div class="empty-state compact-empty"><h3>Your quickest songs live here</h3><p>Tap a star beside any file, Text item, or link to add it to Favorites.</p></div>`;
+    el.favoritesContent.innerHTML = `<div class="empty-state compact-empty"><h3>Your quickest songs live here</h3><p>Tap a star beside any file, lyrics card, or link to add it to Favorites.</p></div>`;
     return;
   }
   renderFavoriteRows(favoriteRows);
@@ -4577,7 +4600,7 @@ function renderSearch() {
     if (recentItems.length) {
       recentItems.forEach((item) => el.searchContent.appendChild(createItemCard(item)));
     } else {
-      el.searchContent.innerHTML = `<div class="empty-state"><p>Type a search term to find songs, text, notes, pages, and tags.</p></div>`;
+      el.searchContent.innerHTML = `<div class="empty-state"><p>Type a search term to find songs, lyrics, notes, pages, and tags.</p></div>`;
     }
     return;
   }
@@ -4972,8 +4995,8 @@ function openCardImageLightbox(image) {
   layer.className = "card-image-lightbox";
   layer.setAttribute("role", "dialog");
   layer.setAttribute("aria-modal", "true");
-  layer.setAttribute("aria-label", "Enlarged Text image");
-  layer.innerHTML = `<button type="button" aria-label="Close enlarged image" title="Close">&times;</button><img src="${escapeHtml(image.src)}" alt="${escapeHtml(image.alt || "Text image")}">`;
+  layer.setAttribute("aria-label", "Enlarged card image");
+  layer.innerHTML = `<button type="button" aria-label="Close enlarged image" title="Close">&times;</button><img src="${escapeHtml(image.src)}" alt="${escapeHtml(image.alt || "card image")}">`;
   const close = () => layer.remove();
   layer.addEventListener("click", close);
   layer.querySelector("img").addEventListener("click", (event) => event.stopPropagation());
@@ -5481,7 +5504,7 @@ function toggleCardSpeech(itemId) {
   const item = state.itemsById.get(itemId);
   const text = item ? cardSpeechText(item) : "";
   if (!text) {
-    window.alert("This Text item has no text to read aloud.");
+    window.alert("This card has no text to read aloud.");
     return;
   }
 
@@ -5498,7 +5521,7 @@ function toggleCardSpeech(itemId) {
   };
   utterance.onerror = (event) => {
     if (state.speechUtterance !== utterance) return;
-    const message = ["canceled", "interrupted"].includes(event.error) ? "" : "Unable to read this Text item aloud.";
+    const message = ["canceled", "interrupted"].includes(event.error) ? "" : "Unable to read this card aloud.";
     stopCardSpeech(message);
   };
   updateCardSpeechUi(true, "Reading text aloud.");
@@ -5518,7 +5541,7 @@ function detailHtml(item) {
     </button>
   `;
   const cardExitAction = `
-    <button class="icon-button card-exit-button" type="button" data-exit-card aria-label="Exit Text and return" title="Return">
+    <button class="icon-button card-exit-button" type="button" data-exit-card aria-label="Exit Lyrics and return" title="Return">
       &#8592;
     </button>
   `;
@@ -5547,7 +5570,7 @@ function detailHtml(item) {
     const visibleTitle = title && title !== "Untitled Song Card" && title !== "Untitled Card";
     const cardTitle = visibleTitle
       ? `<span id="detailTitle" class="compact-detail-title">${escapeHtml(title)}</span>`
-      : `<span id="detailTitle" class="sr-only">Text</span>`;
+      : `<span id="detailTitle" class="sr-only">Lyrics</span>`;
     const lyricHeading = item.lyricsCard && visibleTitle
       ? `<h2 id="detailTitle" class="lyrics-card-title">${escapeHtml(title)}</h2>`
       : "";
@@ -9698,7 +9721,7 @@ function renderListEditResults() {
 }
 
 function listPickerTypeGroup(item) {
-  if (item.type === "card") return "Text";
+  if (item.type === "card") return "Lyrics";
   if (item.type === "link") return "Links";
   return "Files";
 }
@@ -9708,7 +9731,7 @@ function normalizeListEditSort(value) {
 }
 
 function compareListPickerType(a, b) {
-  const order = { Text: 0, Files: 1, Links: 2 };
+  const order = { Lyrics: 0, Files: 1, Links: 2 };
   const groupDifference = order[listPickerTypeGroup(a)] - order[listPickerTypeGroup(b)];
   return groupDifference || compareTitle(a, b);
 }
@@ -10030,7 +10053,7 @@ function compactLibraryMetaText(item) {
 }
 
 function compactTypeLabel(item) {
-  if (item?.type === "card") return getCardSubtype(item) || "Text";
+  if (item?.type === "card") return getCardSubtype(item) || "Lyrics";
   return item?.type || "item";
 }
 
@@ -10038,7 +10061,7 @@ function setlistMeta(item, entry) {
   const page = entry.page || item.page;
   const pieces = [
     page ? `p. ${page}` : "",
-    item.type === "card" ? "Text" : item.type,
+    item.type === "card" ? "Lyrics" : item.type,
     entry.notes || item.notes || ""
   ].filter(Boolean);
   return escapeHtml(pieces.join(" ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· "));
@@ -10144,7 +10167,7 @@ async function exportBackup() {
       app: "kens-music-app",
       version: 2,
       exportedAt: new Date().toISOString(),
-      note: "Private app export. Includes lists, favorites, text, links, metadata, and uploaded local file blobs when available. Share only with people who should receive those files.",
+      note: "Private app export. Includes lists, favorites, lyrics, links, metadata, and uploaded local file blobs when available. Share only with people who should receive those files.",
       data,
       files,
       missingFileIds
@@ -10176,7 +10199,7 @@ function importBackupFromFile(event) {
       const backup = JSON.parse(String(reader.result || "{}"));
       const data = backup.data || backup;
       const fileRecords = Array.isArray(backup.files) ? backup.files : Array.isArray(data.files) ? data.files : [];
-      const ok = window.confirm("Import this app data and included files? This will replace local lists, favorites, text, links, and item metadata on this device.");
+      const ok = window.confirm("Import this app data and included files? This will replace local lists, favorites, lyrics, links, and item metadata on this device.");
       if (!ok) return;
 
       await restoreBackupFiles(fileRecords);
