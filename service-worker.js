@@ -1,15 +1,15 @@
 const CACHE_PREFIX = "primary-music-helper-shell-";
-const CACHE_NAME = `${CACHE_PREFIX}v535`;
+const CACHE_NAME = `${CACHE_PREFIX}v536`;
 
 const CORE_ASSETS = [
   "./",
   "./index.html",
-  "./styles-v528.css?v=531",
+  "./styles-v528.css?v=536",
   "./assets/pdf.min.js?v=3.11.174",
   "./assets/pdf.worker.min.js?v=3.11.174",
   "./lyrics-cards.js?v=primary-2026-101",
   "./lyrics-2027.js?v=534",
-  "./script-v528.js?v=535",
+  "./script-v528.js?v=536",
   "./library.json",
   "./manifest.json",
   "./favicon.ico",
