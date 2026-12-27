@@ -5,12 +5,13 @@ const PDFJS_WORKER_URL = new URL(`assets/pdf.worker.min.js?v=${PDFJS_VERSION}`, 
 
 const APP_STORAGE_SCOPE = getAppStorageScope();
 const APP_RELEASE_VERSION = "1.0";
-const APP_BUILD_VERSION = "1.13";
+const APP_BUILD_VERSION = "1.14";
 const UPDATE_CHECK_SESSION_KEY = `${APP_STORAGE_SCOPE}.updateCheck`;
 const SW_RELOAD_SESSION_KEY = `${APP_STORAGE_SCOPE}.serviceWorkerReload`;
 const STORAGE_KEYS = {
   deletedItems: storageKey("deletedItems"),
   favorites: storageKey("favorites"),
+  previousFavorites: storageKey("favoritesBefore2027"),
   importedItems: storageKey("importedItems"),
   itemEdits: storageKey("itemEdits"),
   itemMetadataRepairVersion: storageKey("itemMetadataRepairVersion"),
@@ -95,9 +96,27 @@ const PITCH_PRESETS = {
 };
 const STARTER_DATA_VERSION = "primary-2026-consolidated-lists-v15";
 const ITEM_METADATA_REPAIR_VERSION = "starter-metadata-v2";
-const STARTER_FAVORITES_LAYOUT_VERSION = "pianist-test-layout-v1";
+const STARTER_FAVORITES_LAYOUT_VERSION = "primary-songs-2027-v1";
 const STARTER_LIST_ALPHABETICAL_VERSION = "starter-lists-alphabetical-v2";
+const PRIMARY_2027_IDS = [
+  "i-will-follow-gods-plan-for-me-165",
+  "a-childs-prayer-12",
+  "search-ponder-and-pray-109",
+  "keep-the-commandments-146",
+  "baptism-100",
+  "i-belong-to-the-church-of-jesus-christ-77",
+  "families-can-be-together-forever-188",
+  "i-hope-they-call-me-on-a-mission-169",
+  "have-i-done-any-good-223",
+  "the-priesthood-is-restored-89",
+  "i-love-to-see-the-temple-95"
+];
+const PRIMARY_2027_TITLES = {
+  "i-will-follow-gods-plan-for-me-165": "I Will Follow God's Plan, 164",
+  "i-belong-to-the-church-of-jesus-christ-77": "The Church of Jesus Christ, 77"
+};
 const STARTER_LIST_ORDER = [
+  "primary-songs-2027",
   "primary-songs-2026",
   "primary-favorites",
   "just-for-fun",
@@ -165,6 +184,14 @@ function getAppStorageScope() {
   const repoOrFolder = pathParts[0] || "local";
   return `primaryMusicHelper.${repoOrFolder}`;
 }
+
+const PRIMARY_2027_ITEMS = [
+  { id: "the-priesthood-is-restored-89", title: "The Priesthood Is Restored, 89", type: "pdf", page: 89, file: "music/Primary-2027/089 - The Priesthood Is Restored.pdf" },
+  { id: "baptism-100", title: "Baptism, 100", type: "pdf", page: 100, file: "music/Primary-2027/100 - Baptism.pdf" },
+  { id: "keep-the-commandments-146", title: "Keep the Commandments, 146", type: "pdf", page: 146, file: "music/Primary-2027/146 - Keep the Commandments.pdf" },
+  { id: "families-can-be-together-forever-188", title: "Families Can Be Together Forever, 188", type: "pdf", page: 188, file: "music/Primary-2027/188 - Families Can Be Together Forever.pdf" },
+  { id: "have-i-done-any-good-223", title: "Have I Done Any Good?, 223", type: "pdf", page: 223, file: "music/Primary-2027/223 - Have I Done Any Good.pdf" }
+];
 
 const IMPORTED_STARTER_ITEMS = [
   { id: "build-an-ark-1060", title: "Build an Ark, 1060", type: "pdf", file: "music/Primary-favorites/build-an-ark-1060.pdf", page: 1060 },
@@ -441,6 +468,12 @@ const DEFAULT_LIBRARY_DATA = {
   ]
 };
 
+DEFAULT_LIBRARY_DATA.items.push(...PRIMARY_2027_ITEMS);
+DEFAULT_LIBRARY_DATA.setlists.push({
+  id: "primary-songs-2027",
+  title: "Primary Songs 2027",
+  items: PRIMARY_2027_IDS.map(itemId => ({ itemId }))
+});
 DEFAULT_LIBRARY_DATA.items.push(...IMPORTED_STARTER_ITEMS.map((item) => ({ ...item })));
 const defaultPrimaryFavorites = DEFAULT_LIBRARY_DATA.setlists.find((list) => list.id === "primary-favorites");
 const defaultJustForFun = DEFAULT_LIBRARY_DATA.setlists.find((list) => list.id === "just-for-fun");
@@ -1014,6 +1047,21 @@ function wireEvents() {
   el.favoriteDividerAddButton.addEventListener("click", addFavoriteDivider);
   el.overflowMenuButton.addEventListener("click", toggleOverflowMenu);
   el.infoMenuButton.addEventListener("click", toggleInfoMenu);
+  document.getElementById("restoreFavoritesButton")?.addEventListener("click", () => {
+    closeOverflowMenu();
+    closeInfoMenu();
+    const previous = readJson(STORAGE_KEYS.previousFavorites, null);
+    if (!Array.isArray(previous) || !window.confirm("Replace current Favorites with your pre-2027 Favorites? The Primary Songs 2027 list will stay available.")) return;
+    try {
+      const ids = migrateRetiredLyricIds(previous);
+      localStorage.setItem(STORAGE_KEYS.favorites, JSON.stringify(ids));
+      state.favorites = new Set(ids);
+      renderAll();
+      showSection("favorites");
+    } catch {
+      showAppNotice("Could not restore Favorites. Check device storage.");
+    }
+  });
   el.exportBackupButton.addEventListener("click", () => {
     closeOverflowMenu();
     closeInfoMenu();
@@ -1642,9 +1690,8 @@ function mergeDefaultStarterData(libraryData) {
     mergeById(mergeById(merged.setlists || [], defaults.setlists || []), lyricLists)
   );
 
-  const favorites = new Set(merged.favorites || []);
-  (defaults.favorites || []).forEach((id) => favorites.add(id));
-  merged.favorites = Array.from(favorites);
+  // Keep the previous package's catalog usable by older cached clients.
+  merged.favorites = [...PRIMARY_2027_IDS];
 
   return merged;
 }
@@ -1710,12 +1757,26 @@ function loadLocalState() {
   // Clearing browser site data resets these values without changing library.json.
   syncStarterDataVersion();
   const savedFavorites = readJson(STORAGE_KEYS.favorites, []);
-  const migratedFavorites = migrateRetiredLyricIds(savedFavorites);
+  // Capture the original sequence, including dividers, before any migration.
+  const needsUpdate = localStorage.getItem(STORAGE_KEYS.starterFavoritesLayoutVersion) !== STARTER_FAVORITES_LAYOUT_VERSION;
+  const original = localStorage.getItem(STORAGE_KEYS.favorites);
+  let safeToUpdate = true;
+  if (needsUpdate && original !== null && localStorage.getItem(STORAGE_KEYS.previousFavorites) === null) {
+    try {
+      localStorage.setItem(STORAGE_KEYS.previousFavorites, original);
+    } catch {
+      safeToUpdate = false;
+      showAppNotice("Free up device storage to back up and update Favorites.");
+    }
+  }
+  document.getElementById("restoreFavoritesButton")?.classList.toggle("hidden",
+    localStorage.getItem(STORAGE_KEYS.previousFavorites) === null);
+  const migratedFavorites = safeToUpdate ? migrateRetiredLyricIds(savedFavorites) : savedFavorites;
   state.favorites = new Set(migratedFavorites);
   if (JSON.stringify(savedFavorites) !== JSON.stringify(migratedFavorites)) {
     writeJson(STORAGE_KEYS.favorites, migratedFavorites);
   }
-  applyStarterFavorites();
+  if (safeToUpdate) applyStarterFavorites();
   state.lists = loadUnifiedLists();
 }
 
@@ -1739,10 +1800,14 @@ function applyStarterFavorites() {
     state.itemsById.has(id) || isFavoriteDividerId(id)
   );
   if (localStorage.getItem(STORAGE_KEYS.starterFavoritesLayoutVersion) !== STARTER_FAVORITES_LAYOUT_VERSION) {
-    state.favorites = new Set(validStarterFavorites);
-    writeJson(STORAGE_KEYS.favorites, validStarterFavorites);
-    writeJson(STORAGE_KEYS.starterFavorites, validStarterFavorites);
-    localStorage.setItem(STORAGE_KEYS.starterFavoritesLayoutVersion, STARTER_FAVORITES_LAYOUT_VERSION);
+    try {
+      localStorage.setItem(STORAGE_KEYS.starterFavorites, JSON.stringify(validStarterFavorites));
+      localStorage.setItem(STORAGE_KEYS.favorites, JSON.stringify(validStarterFavorites));
+      state.favorites = new Set(validStarterFavorites);
+      localStorage.setItem(STORAGE_KEYS.starterFavoritesLayoutVersion, STARTER_FAVORITES_LAYOUT_VERSION);
+    } catch {
+      showAppNotice("Favorites update could not be saved. Check device storage.");
+    }
     return;
   }
 
@@ -2008,7 +2073,7 @@ function starterUnifiedLists() {
 function alphabetizeStarterListEntries(lists = []) {
   return lists.map((list) => ({
     ...list,
-    entries: [...(list.entries || [])].sort((a, b) => {
+    entries: list.id === "setlist-primary-songs-2027" ? list.entries : [...(list.entries || [])].sort((a, b) => {
       const aTitle = state.itemsById.get(a.itemId)?.title || "";
       const bTitle = state.itemsById.get(b.itemId)?.title || "";
       return aTitle.localeCompare(bTitle, undefined, { numeric: true, sensitivity: "base" });
@@ -3771,7 +3836,7 @@ function itemDeleteActionHtml(item) {
 
 function compactItemRowHtml(item, options = {}) {
   const meta = options.favoriteList || options.hideMeta ? "" : compactLibraryMetaText(item);
-  const title = options.favoriteList ? itemDisplayTitleWithInlinePage(item) : itemDisplayTitle(item);
+  const title = options.favoriteList ? (PRIMARY_2027_TITLES[item.id] || itemDisplayTitleWithInlinePage(item)) : itemDisplayTitle(item);
   const typeLabel = compactTypeLabel(item);
   const compactAction = options.favoriteList
     ? ""
@@ -4046,7 +4111,8 @@ function renderInlineListItems(list) {
         </div>
       ` : ""}
       ${entries.map((entry) => {
-        const title = itemDisplayTitleWithInlinePage(entry.item, entry.page);
+        const title = (list.id === "setlist-primary-songs-2027" && PRIMARY_2027_TITLES[entry.item.id])
+          || itemDisplayTitleWithInlinePage(entry.item, entry.page);
         const favorite = state.favorites.has(entry.item.id);
         const typeLabel = compactTypeLabel(entry.item);
         return `
@@ -9991,6 +10057,7 @@ async function exportBackup() {
       quickIndexes: readJson(STORAGE_KEYS.quickIndexes, state.data.quickIndexes || []),
       setlists: readJson(STORAGE_KEYS.setlists, state.data.setlists || []),
       favorites: readJson(STORAGE_KEYS.favorites, []),
+      previousFavorites: readJson(STORAGE_KEYS.previousFavorites, null),
       lastOpened: readJson(STORAGE_KEYS.lastOpened, null),
       quickChecks: readJson(STORAGE_KEYS.quickChecks, {}),
       pdfPages: readJson(STORAGE_KEYS.pdfPages, {}),
@@ -10054,6 +10121,9 @@ function importBackupFromFile(event) {
       }
       writeJson(STORAGE_KEYS.quickIndexes, data.quickIndexes || []);
       writeJson(STORAGE_KEYS.setlists, data.setlists || []);
+      if (Array.isArray(data.previousFavorites) && localStorage.getItem(STORAGE_KEYS.previousFavorites) === null) {
+        writeJson(STORAGE_KEYS.previousFavorites, data.previousFavorites);
+      }
       writeJson(STORAGE_KEYS.favorites, data.favorites || []);
       if (data.lastOpened) {
         writeJson(STORAGE_KEYS.lastOpened, data.lastOpened);
@@ -10065,7 +10135,7 @@ function importBackupFromFile(event) {
       writeJson(STORAGE_KEYS.pdfAnnotations, data.pdfAnnotations || {});
       writeJson(STORAGE_KEYS.recents, data.recents || []);
       writeJson(STORAGE_KEYS.settings, data.settings || {});
-      writeJson(STORAGE_KEYS.starterFavorites, data.starterFavorites || []);
+      writeJson(STORAGE_KEYS.starterFavorites, PRIMARY_2027_IDS);
       writeJson(STORAGE_KEYS.starterLists, data.starterLists || []);
       writeJson(STORAGE_KEYS.deletedItems, data.deletedItems || []);
       window.location.reload();

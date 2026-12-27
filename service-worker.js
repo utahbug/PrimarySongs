@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "primary-music-helper-shell-";
-const CACHE_NAME = `${CACHE_PREFIX}v528`;
+const CACHE_NAME = `${CACHE_PREFIX}v529`;
 
 const CORE_ASSETS = [
   "./",
@@ -8,7 +8,7 @@ const CORE_ASSETS = [
   "./assets/pdf.min.js?v=3.11.174",
   "./assets/pdf.worker.min.js?v=3.11.174",
   "./lyrics-cards.js?v=primary-2026-101",
-  "./script-v528.js",
+  "./script-v528.js?v=529",
   "./library.json",
   "./manifest.json",
   "./favicon.ico",
@@ -31,6 +31,11 @@ const CORE_ASSETS = [
 ];
 
 const OFFLINE_PDFS = [
+  "./music/Primary-2027/089 - The Priesthood Is Restored.pdf",
+  "./music/Primary-2027/100 - Baptism.pdf",
+  "./music/Primary-2027/146 - Keep the Commandments.pdf",
+  "./music/Primary-2027/188 - Families Can Be Together Forever.pdf",
+  "./music/Primary-2027/223 - Have I Done Any Good.pdf",
   "./music/Primary-2026/called-to-serve-hymnbook-174.pdf",
   "./music/Primary-2026/called-to-serve-249.pdf",
   "./music/Primary-2026/choose-to-serve-the-lord.pdf",
@@ -81,7 +86,7 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
       .then(async (cache) => {
-        await cache.addAll(CORE_ASSETS);
+        await cache.addAll(CORE_ASSETS.map(path => new Request(path, { cache: "reload" })));
         await Promise.allSettled(OFFLINE_PDFS.map((asset) => cache.add(asset)));
       })
       .then(() => self.skipWaiting())
