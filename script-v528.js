@@ -5,7 +5,7 @@ const PDFJS_WORKER_URL = new URL(`assets/pdf.worker.min.js?v=${PDFJS_VERSION}`, 
 
 const APP_STORAGE_SCOPE = getAppStorageScope();
 const APP_RELEASE_VERSION = "1.0";
-const APP_BUILD_VERSION = "1.19";
+const APP_BUILD_VERSION = "1.20";
 const UPDATE_CHECK_SESSION_KEY = `${APP_STORAGE_SCOPE}.updateCheck`;
 const SW_RELOAD_SESSION_KEY = `${APP_STORAGE_SCOPE}.serviceWorkerReload`;
 const STORAGE_KEYS = {
@@ -4236,8 +4236,8 @@ function renderInlineListItems(list) {
           ${pdfCount > 1 ? `
             <button class="list-play-through-button ${playlistArmed ? "is-active" : ""}" type="button" data-play-pdf-list="${escapeHtml(list.id)}" aria-pressed="${playlistArmed}">
               ${playlistArmed
-                ? `Next Song: On`
-                : `Next Song: Off`}
+                ? `Play-thru: On`
+                : `Play-thru: Off`}
             </button>
           ` : ""}
           <span class="list-file-count" aria-label="${pdfCount} PDF ${pdfCount === 1 ? "file" : "files"}">${pdfCount} ${pdfCount === 1 ? "file" : "files"}</span>
@@ -5770,7 +5770,7 @@ async function openPdf(item, options = {}) {
   state.currentPdf.pageCount = 0;
   resetPdfZoom();
   el.pdfTitle.textContent = itemDisplayTitle(item);
-  el.pdfPageStatus.textContent = preserveSequence ? "Loading next song…" : "Loading";
+  el.pdfPageStatus.textContent = preserveSequence ? "Loading next PDF…" : "Loading";
   if (preserveSequence) {
     el.pdfLoading.classList.add("hidden");
   } else {
@@ -6365,7 +6365,7 @@ function updatePdfSequenceControls() {
   const followOn = Boolean(getCurrentPdfSequencePosition());
   el.pdfFollowButton.classList.toggle("hidden", !hasSourcePosition || !onLastPage);
   el.pdfFollowButton.classList.toggle("is-active", followOn);
-  el.pdfFollowButton.textContent = `Next Song: ${followOn ? "On" : "Off"}`;
+  el.pdfFollowButton.textContent = `Play-thru: ${followOn ? "On" : "Off"}`;
   el.pdfFollowButton.setAttribute("aria-pressed", followOn ? "true" : "false");
 }
 

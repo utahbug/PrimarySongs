@@ -33,7 +33,7 @@
     <script src="assets/pdf.min.js?v=3.11.174" defer></script>
     <script src="lyrics-cards.js?v=primary-2026-101" defer></script>
     <script src="lyrics-2027.js?v=534" defer></script>
-    <script src="script-v528.js?v=534" defer></script>
+    <script src="script-v528.js?v=535" defer></script>
   </head>
   <body>
     <div id="appShell" class="app-shell">
@@ -171,7 +171,7 @@
           <button id="listItemAddButton" class="top-add-button list-item-add-button" type="button" aria-label="Add file to this list" title="Add file to this list">+</button>
           <div id="listPickerPanel" class="editor-panel hidden"></div>
           <div id="listsFollowNote" class="lists-follow-note hidden">
-            <p><strong>Next Song</strong> allows continuous playing through all PDFs within a list.</p>
+            <p><strong>Play-thru</strong> allows continuous playing through all PDFs within a list.</p>
             <ul>
               <li>When <strong>On</strong>, tapping the next-page zone on a PDF's last page opens the next PDF.</li>
               <li>When <strong>Off</strong>, tapping that zone keeps the current PDF open.</li>
@@ -754,10 +754,10 @@
             <label id="pdfSettingsTempoRow" class="hidden"><span>Tempo (BPM)</span><input id="pdfSettingsTempoInput" type="number" min="40" max="220" step="1" inputmode="numeric" value="90"></label>
           </section>
           <section class="pdf-settings-group">
-            <h3>Next Song</h3>
+            <h3>Play-thru</h3>
             <label class="pdf-setting-toggle"><input id="pdfRepeatListEnabled" type="checkbox"> <span>Default to On when opening a list</span></label>
             <div class="pdf-setting-help">
-              <p>Next Song allows continuous playing through all PDFs within a list.</p>
+              <p>Play-thru allows continuous playing through all PDFs within a list.</p>
               <ul>
                 <li>When On, tapping the next-page zone on a PDF's last page opens the next PDF.</li>
                 <li>When Off, tapping that zone keeps the current PDF open.</li>
@@ -788,7 +788,7 @@
           </span>
           <button id="pdfMetronomeButton" class="pdf-tempo-toggle" type="button" aria-label="Start metronome" title="Start metronome"><span aria-hidden="true">&#9654;</span></button>
         </div>
-        <button id="pdfFollowButton" class="pdf-follow-button hidden" type="button" aria-pressed="false">Next Song: Off</button>
+        <button id="pdfFollowButton" class="pdf-follow-button hidden" type="button" aria-pressed="false">Play-thru: Off</button>
         <div id="pdfPageMarker" class="pdf-page-marker hidden" aria-hidden="true"></div>
       </footer>
     </section>
@@ -1094,13 +1094,13 @@
               <div class="help-topic-content">
                 <ul>
                   <li>Organize songs, lyrics, and links into custom groups.</li>
-                  <li class="help-next-song-item"><strong>Next Song</strong>
+                  <li class="help-next-song-item"><strong>Play-thru</strong>
                     <ul>
                       <li class="help-subitem">Defaults to On when a list opens.</li>
                       <li class="help-subitem">Choose any PDF as the starting song.</li>
                       <li class="help-subitem">On its final page, the next-page zone opens the next PDF.</li>
                       <li class="help-subitem">After the final PDF, the list starts over.</li>
-                      <li class="help-subitem">Turn Next Song Off to stay on the current PDF.</li>
+                      <li class="help-subitem">Turn Play-thru off to stay on the current PDF.</li>
                     </ul>
                   </li>
                 </ul>
@@ -1154,7 +1154,7 @@
           <strong>Your work stays with you</strong>
           <p>Your personal lists, favorites, and edits remain on this device unless you export them.</p>
         </div>
-        <p class="about-version">Version 1.0 <span>Build 1.19</span></p>
+        <p class="about-version">Version 1.0 <span>Build 1.20</span></p>
         <button class="secondary-button about-update-button" type="button" data-refresh-app>Check for updates</button>
         <p id="offlineReadiness" class="offline-readiness is-checking" role="status">Preparing offline access&hellip;</p>
         <p class="about-disclaimer">This is an unofficial, noncommercial prototype created for personal calling-related use and limited evaluation. It is not an official product of, sponsored by, or endorsed by The Church of Jesus Christ of Latter-day Saints. Please do not copy or redistribute included content.</p>
