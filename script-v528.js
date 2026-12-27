@@ -5,7 +5,7 @@ const PDFJS_WORKER_URL = new URL(`assets/pdf.worker.min.js?v=${PDFJS_VERSION}`, 
 
 const APP_STORAGE_SCOPE = getAppStorageScope();
 const APP_RELEASE_VERSION = "1.0";
-const APP_BUILD_VERSION = "1.18";
+const APP_BUILD_VERSION = "1.19";
 const UPDATE_CHECK_SESSION_KEY = `${APP_STORAGE_SCOPE}.updateCheck`;
 const SW_RELOAD_SESSION_KEY = `${APP_STORAGE_SCOPE}.serviceWorkerReload`;
 const STORAGE_KEYS = {
@@ -2980,6 +2980,10 @@ function plainCardLinesToHtml(lines = []) {
     .join("");
 }
 
+function isLyricSectionHeading(line) {
+  return /^(?:Descant|Shared ending|Credits and references|Performance instruction|Pronunciation guide \(not sung\)|Part [12] — .+|Together — third ending)$/.test(line);
+}
+
 function lyricsTextToHtml(text = "") {
   let inChorus = false;
   return String(text)
@@ -2992,9 +2996,13 @@ function lyricsTextToHtml(text = "") {
         inChorus = false;
         return `<p>${escapeHtml(verse[1])} ${escapeHtml(verse[2])}</p>`;
       }
-      if (/^chorus:?$/i.test(line)) {
+      if (/^(?:chorus|refrain):?$/i.test(line)) {
         inChorus = true;
         return `<p><strong>${escapeHtml(line)}</strong></p>`;
+      }
+      if (isLyricSectionHeading(line)) {
+        inChorus = false;
+        return `<p class="lyrics-chorus-label"><strong>${escapeHtml(line)}</strong></p>`;
       }
       if (/^(by\s|©|copyright\b)/i.test(line.trim())) inChorus = false;
       if (line && inChorus) return `<div><em>${escapeHtml(line)}</em></div>`;
@@ -5708,8 +5716,12 @@ function cardContentHtml(item, options = {}) {
         inChorus = false;
         return `<p class="lyrics-verse">${escapeHtml(verse[1])} ${escapeHtml(verse[2])}</p>`;
       }
-      if (/^chorus:?$/i.test(line)) {
+      if (/^(?:chorus|refrain):?$/i.test(line)) {
         inChorus = true;
+        return `<p class="lyrics-chorus-label"><strong>${escapeHtml(line)}</strong></p>`;
+      }
+      if (isLyricSectionHeading(line)) {
+        inChorus = false;
         return `<p class="lyrics-chorus-label"><strong>${escapeHtml(line)}</strong></p>`;
       }
       if (/^(by\s|©|copyright\b)/i.test(line.trim())) inChorus = false;
