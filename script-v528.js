@@ -5,7 +5,7 @@ const PDFJS_WORKER_URL = new URL(`assets/pdf.worker.min.js?v=${PDFJS_VERSION}`, 
 
 const APP_STORAGE_SCOPE = getAppStorageScope();
 const APP_RELEASE_VERSION = "1.0";
-const APP_BUILD_VERSION = "1.15";
+const APP_BUILD_VERSION = "1.16";
 const UPDATE_CHECK_SESSION_KEY = `${APP_STORAGE_SCOPE}.updateCheck`;
 const SW_RELOAD_SESSION_KEY = `${APP_STORAGE_SCOPE}.serviceWorkerReload`;
 const STORAGE_KEYS = {
@@ -239,7 +239,7 @@ const PRIMARY_2027_ITEMS = [
   { id: "teach-me-to-walk-in-the-light-304", title: "Teach Me to Walk in the Light, 304", type: "pdf", file: "music/Primary-2027/304 - Teach Me to Walk in the Light.pdf", page: 304 },
   // The legacy filename says 174, but the printed score is Hymns 249.
   { id: "hymns-called-to-serve-249", title: "Called to Serve, 249", type: "pdf", file: "music/Primary-2026/called-to-serve-hymnbook-174.pdf", page: 249 },
-  { id: "because-i-have-been-given-much-219", title: "Because I Have Been Given Much, 219", type: "link", url: "https://www.churchofjesuschrist.org/study/manual/hymns/because-i-have-been-given-much?lang=eng", page: 219 },
+  { id: "because-i-have-been-given-much-219", title: "Because I Have Been Given Much, 219 (not available)", type: "unavailable", page: 219 },
   { id: "the-priesthood-is-restored-89", title: "The Priesthood Is Restored, 89", type: "pdf", page: 89, file: "music/Primary-2027/089 - The Priesthood Is Restored.pdf" },
   { id: "baptism-100", title: "Baptism, 100", type: "pdf", page: 100, file: "music/Primary-2027/100 - Baptism.pdf" },
   { id: "keep-the-commandments-146", title: "Keep the Commandments, 146", type: "pdf", page: 146, file: "music/Primary-2027/146 - Keep the Commandments.pdf" },
@@ -3390,6 +3390,7 @@ function deletedItemIds() {
 function applyLocalItemEdits(items) {
   const edits = readJson(STORAGE_KEYS.itemEdits, {});
   return items.map((item) => {
+    if (item.type === "unavailable") return item;
     const itemEdits = edits[item.id];
     return itemEdits ? { ...item, ...sanitizeItemEdits(itemEdits), id: item.id, type: item.type } : item;
   });
@@ -3837,7 +3838,12 @@ function renderItemList(container, items, options = {}) {
   items.forEach((item) => container.appendChild(createItemCard(item, options)));
 }
 
+function unavailableSongHtml(title) {
+  return `<span class="compact-title unavailable-song">${escapeHtml(title)}</span>`;
+}
+
 function createItemCard(item, options = {}) {
+  if (item.type === "unavailable") options = { ...options, compact: true };
   const article = document.createElement("article");
   const batchMode = isBatchDeleteMode(options.batchDeleteSection);
   const deleteAction = batchMode ? "" : itemDeleteActionHtml(item);
@@ -3897,6 +3903,7 @@ function itemDeleteActionHtml(item) {
 }
 
 function compactItemRowHtml(item, options = {}) {
+  if (item.type === "unavailable") return unavailableSongHtml(itemDisplayTitle(item));
   const meta = options.favoriteList || options.hideMeta ? "" : compactLibraryMetaText(item);
   const title = options.favoriteList ? (PRIMARY_2027_TITLES[item.id] || itemDisplayTitleWithInlinePage(item)) : itemDisplayTitle(item);
   const typeLabel = compactTypeLabel(item);
@@ -4182,11 +4189,12 @@ function renderInlineListItems(list) {
             <button class="icon-button favorite-toggle inline-list-favorite ${favorite ? "favorite-on" : ""}" type="button" data-favorite="${escapeHtml(entry.item.id)}" aria-label="Toggle favorite for ${escapeHtml(title)}" title="Toggle favorite">
               ${favorite ? "&#9733;" : "&#9734;"}
             </button>
+            ${entry.item.type === "unavailable" ? unavailableSongHtml(title) : `
             <button class="inline-list-item" type="button" data-open="${escapeHtml(entry.item.id)}">
               <span class="compact-title">${escapeHtml(title)}</span>
               <span class="type-pill compact-type">${escapeHtml(typeLabel)}</span>
             </button>
-            <button class="icon-button inline-list-edit-button" type="button" data-edit-item="${escapeHtml(entry.item.id)}" data-edit-context="lists" aria-label="Edit ${escapeHtml(title)}" title="Edit item">&#9998;</button>
+            <button class="icon-button inline-list-edit-button" type="button" data-edit-item="${escapeHtml(entry.item.id)}" data-edit-context="lists" aria-label="Edit ${escapeHtml(title)}" title="Edit item">&#9998;</button>`}
             ${alphabeticalView ? "" : dragHandleHtml("list-item", entry.item.id, title)}
           </div>
         `;
@@ -5320,7 +5328,7 @@ function handleBodyInput(event) {
 
 function openItem(id, options = {}) {
   const item = state.itemsById.get(id);
-  if (!item) return;
+  if (!item || item.type === "unavailable") return;
   const sourceSection = state.activeSection;
   const sourceScrollY = window.scrollY;
   rememberOpened(item);

@@ -596,6 +596,8 @@ body.dark-background .tag, body.dark-background .type-pill { background: #193E50
 
 .compact-item-line { align-items: baseline; display: flex; gap: 8px; min-width: 0px; width: 100%; }
 
+.unavailable-song.compact-title { align-self: center; color: var(--muted); padding: 8px; white-space: normal; overflow-wrap: anywhere; }
+.inline-list-row > .unavailable-song { grid-column: 2 / 4; }
 .compact-title { color: var(--ink); flex: 1 1 auto; font-size: 0.96rem; font-weight: 560; min-width: 0px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .compact-meta { color: var(--muted); flex: 0 1 auto; font-size: 0.88rem; min-width: 0px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
