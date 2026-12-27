@@ -5,7 +5,7 @@ const PDFJS_WORKER_URL = new URL(`assets/pdf.worker.min.js?v=${PDFJS_VERSION}`, 
 
 const APP_STORAGE_SCOPE = getAppStorageScope();
 const APP_RELEASE_VERSION = "1.0";
-const APP_BUILD_VERSION = "1.14";
+const APP_BUILD_VERSION = "1.15";
 const UPDATE_CHECK_SESSION_KEY = `${APP_STORAGE_SCOPE}.updateCheck`;
 const SW_RELOAD_SESSION_KEY = `${APP_STORAGE_SCOPE}.serviceWorkerReload`;
 const STORAGE_KEYS = {
@@ -115,8 +115,34 @@ const PRIMARY_2027_TITLES = {
   "i-will-follow-gods-plan-for-me-165": "I Will Follow God's Plan, 164",
   "i-belong-to-the-church-of-jesus-christ-77": "The Church of Jesus Christ, 77"
 };
+// Calendar order, with each song listed at its first appearance.
+const PRIMARY_ALL_IDS = [
+  "i-will-follow-gods-plan-for-me-165", "i-lived-in-heaven-4", "i-am-a-child-of-god-2",
+  "a-childs-prayer-12", "i-pray-in-faith-14", "search-ponder-and-pray-109",
+  "follow-the-prophet-110", "the-books-in-the-new-testament-116",
+  "keep-the-commandments-146", "choose-the-right-way-160", "the-wise-man-and-the-foolish-man-281",
+  "baptism-100", "when-i-am-baptized-103", "the-holy-ghost-105",
+  "i-belong-to-the-church-of-jesus-christ-77", "holding-hands-around-the-world-1011", "i-know-my-father-lives-5",
+  "families-can-be-together-forever-188", "love-is-spoken-here-190", "home-192",
+  "i-hope-they-call-me-on-a-mission-169", "jesus-said-love-everyone-61", "this-little-light-of-mine-1028",
+  "teach-me-to-walk-in-the-light-177", "im-trying-to-be-like-jesus-78",
+  "have-i-done-any-good-223", "kindness-begins-with-me-145b", "when-were-helping-198b",
+  "the-priesthood-is-restored-89", "faith-96", "i-have-faith-in-the-lord-jesus-christ-1024",
+  "i-love-to-see-the-temple-95", "holy-places-1026", "marys-lullaby-44"
+];
+const HYMN_OPTION_IDS = [
+  "i-am-a-child-of-god-301", "sweet-hour-of-prayer-142", "we-thank-thee-o-god-for-a-prophet-19",
+  "choose-the-right-239", "gethsemane-1009", "come-follow-me-116",
+  "love-at-home-294", "hymns-called-to-serve-249", "teach-me-to-walk-in-the-light-304",
+  "because-i-have-been-given-much-219", "im-gonna-live-so-god-can-use-me-1037", "when-the-savior-comes-again-1002"
+];
+const CALENDAR_LIST_IDS = new Set([
+  "setlist-primary-songs-2027", "setlist-primary-songs-all-2017", "setlist-hymn-option-2027"
+]);
 const STARTER_LIST_ORDER = [
   "primary-songs-2027",
+  "primary-songs-all-2017",
+  "hymn-option-2027",
   "primary-songs-2026",
   "primary-favorites",
   "just-for-fun",
@@ -186,6 +212,34 @@ function getAppStorageScope() {
 }
 
 const PRIMARY_2027_ITEMS = [
+  { id: "i-lived-in-heaven-4", title: "I Lived in Heaven, 4", type: "pdf", file: "music/Primary-2027/004 - I Lived in Heaven.pdf", page: 4 },
+  { id: "i-know-my-father-lives-5", title: "I Know My Father Lives, 5", type: "pdf", file: "music/Primary-2027/005 - I Know My Father Lives.pdf", page: 5 },
+  { id: "i-pray-in-faith-14", title: "I Pray in Faith, 14", type: "pdf", file: "music/Primary-2027/014 - I Pray in Faith.pdf", page: 14 },
+  { id: "we-thank-thee-o-god-for-a-prophet-19", title: "We Thank Thee, O God, for a Prophet, 19", type: "pdf", file: "music/Primary-2027/019 - We Thank Thee, O God, for a Prophet.pdf", page: 19 },
+  { id: "marys-lullaby-44", title: "Mary's Lullaby, 44", type: "pdf", file: "music/Primary-2027/044 - Mary’s Lullaby.pdf", page: 44 },
+  { id: "jesus-said-love-everyone-61", title: "Jesus Said Love Everyone, 61", type: "pdf", file: "music/Primary-2027/061 - Jesus Said Love Everyone.pdf", page: 61 },
+  { id: "faith-96", title: "Faith, 96", type: "pdf", file: "music/Primary-2027/096 - Faith.pdf", page: 96 },
+  { id: "when-the-savior-comes-again-1002", title: "When the Savior Comes Again, 1002", type: "pdf", file: "music/Primary-2027/1002 - When the Savior Comes Again.pdf", page: 1002 },
+  { id: "i-have-faith-in-the-lord-jesus-christ-1024", title: "I Have Faith in the Lord Jesus Christ, 1024", type: "pdf", file: "music/Primary-2027/1024 - I Have Faith in the Lord Jesus Christ.pdf", page: 1024 },
+  { id: "holy-places-1026", title: "Holy Places, 1026", type: "pdf", file: "music/Primary-2027/1026 - Holy Places.pdf", page: 1026 },
+  { id: "im-gonna-live-so-god-can-use-me-1037", title: "I'm Gonna Live So God Can Use Me, 1037", type: "pdf", file: "music/Primary-2027/1037 - I’m Gonna Live So God Can Use Me.pdf", page: 1037 },
+  { id: "the-holy-ghost-105", title: "The Holy Ghost, 105", type: "pdf", file: "music/Primary-2027/105 - The Holy Ghost.pdf", page: 105 },
+  { id: "come-follow-me-116", title: "Come, Follow Me, 116", type: "pdf", file: "music/Primary-2027/116 - Come, Follow Me.pdf", page: 116 },
+  { id: "the-books-in-the-new-testament-116", title: "The Books in the New Testament, 116", type: "pdf", file: "music/Primary-2027/116 - The Books in the New Testament.pdf", page: 116 },
+  { id: "sweet-hour-of-prayer-142", title: "Sweet Hour of Prayer, 142", type: "pdf", file: "music/Primary-2027/142 - Sweet Hour of Prayer.pdf", page: 142 },
+  { id: "kindness-begins-with-me-145b", title: "Kindness Begins with Me, 145b", type: "pdf", file: "music/Primary-2027/145b - Kindness Begins with Me.pdf", page: "145b" },
+  { id: "choose-the-right-way-160", title: "Choose the Right Way, 160", type: "pdf", file: "music/Primary-2027/160 - Choose the Right Way.pdf", page: 160 },
+  { id: "teach-me-to-walk-in-the-light-177", title: "Teach Me to Walk in the Light, 177", type: "pdf", file: "music/Primary-2027/177 - Teach Me to Walk in the Light.pdf", page: 177 },
+  { id: "love-is-spoken-here-190", title: "Love Is Spoken Here, 190", type: "pdf", file: "music/Primary-2027/190 - Love Is Spoken Here.pdf", page: 190 },
+  { id: "home-192", title: "Home, 192", type: "pdf", file: "music/Primary-2027/192 - Home.pdf", page: 192 },
+  { id: "when-were-helping-198b", title: "When We're Helping, 198b", type: "pdf", file: "music/Primary-2027/198b - When We’re Helping.pdf", page: "198b" },
+  { id: "choose-the-right-239", title: "Choose the Right, 239", type: "pdf", file: "music/Primary-2027/239 - Choose the Right.pdf", page: 239 },
+  { id: "love-at-home-294", title: "Love at Home, 294", type: "pdf", file: "music/Primary-2027/294 - Love at Home.pdf", page: 294 },
+  { id: "i-am-a-child-of-god-301", title: "I Am a Child of God, 301", type: "pdf", file: "music/Primary-2027/301 - I Am a Child of God.pdf", page: 301 },
+  { id: "teach-me-to-walk-in-the-light-304", title: "Teach Me to Walk in the Light, 304", type: "pdf", file: "music/Primary-2027/304 - Teach Me to Walk in the Light.pdf", page: 304 },
+  // The legacy filename says 174, but the printed score is Hymns 249.
+  { id: "hymns-called-to-serve-249", title: "Called to Serve, 249", type: "pdf", file: "music/Primary-2026/called-to-serve-hymnbook-174.pdf", page: 249 },
+  { id: "because-i-have-been-given-much-219", title: "Because I Have Been Given Much, 219", type: "link", url: "https://www.churchofjesuschrist.org/study/manual/hymns/because-i-have-been-given-much?lang=eng", page: 219 },
   { id: "the-priesthood-is-restored-89", title: "The Priesthood Is Restored, 89", type: "pdf", page: 89, file: "music/Primary-2027/089 - The Priesthood Is Restored.pdf" },
   { id: "baptism-100", title: "Baptism, 100", type: "pdf", page: 100, file: "music/Primary-2027/100 - Baptism.pdf" },
   { id: "keep-the-commandments-146", title: "Keep the Commandments, 146", type: "pdf", page: 146, file: "music/Primary-2027/146 - Keep the Commandments.pdf" },
@@ -473,6 +527,14 @@ DEFAULT_LIBRARY_DATA.setlists.push({
   id: "primary-songs-2027",
   title: "Primary Songs 2027",
   items: PRIMARY_2027_IDS.map(itemId => ({ itemId }))
+}, {
+  id: "primary-songs-all-2017",
+  title: "2017 Primary Songs (All)",
+  items: PRIMARY_ALL_IDS.map(itemId => ({ itemId }))
+}, {
+  id: "hymn-option-2027",
+  title: "2027 Hymn option",
+  items: HYMN_OPTION_IDS.map(itemId => ({ itemId }))
 });
 DEFAULT_LIBRARY_DATA.items.push(...IMPORTED_STARTER_ITEMS.map((item) => ({ ...item })));
 const defaultPrimaryFavorites = DEFAULT_LIBRARY_DATA.setlists.find((list) => list.id === "primary-favorites");
@@ -2073,7 +2135,7 @@ function starterUnifiedLists() {
 function alphabetizeStarterListEntries(lists = []) {
   return lists.map((list) => ({
     ...list,
-    entries: list.id === "setlist-primary-songs-2027" ? list.entries : [...(list.entries || [])].sort((a, b) => {
+    entries: CALENDAR_LIST_IDS.has(list.id) ? list.entries : [...(list.entries || [])].sort((a, b) => {
       const aTitle = state.itemsById.get(a.itemId)?.title || "";
       const bTitle = state.itemsById.get(b.itemId)?.title || "";
       return aTitle.localeCompare(bTitle, undefined, { numeric: true, sensitivity: "base" });
@@ -4111,7 +4173,7 @@ function renderInlineListItems(list) {
         </div>
       ` : ""}
       ${entries.map((entry) => {
-        const title = (list.id === "setlist-primary-songs-2027" && PRIMARY_2027_TITLES[entry.item.id])
+        const title = (CALENDAR_LIST_IDS.has(list.id) && PRIMARY_2027_TITLES[entry.item.id])
           || itemDisplayTitleWithInlinePage(entry.item, entry.page);
         const favorite = state.favorites.has(entry.item.id);
         const typeLabel = compactTypeLabel(entry.item);

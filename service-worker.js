@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "primary-music-helper-shell-";
-const CACHE_NAME = `${CACHE_PREFIX}v529`;
+const CACHE_NAME = `${CACHE_PREFIX}v530`;
 
 const CORE_ASSETS = [
   "./",
@@ -8,7 +8,7 @@ const CORE_ASSETS = [
   "./assets/pdf.min.js?v=3.11.174",
   "./assets/pdf.worker.min.js?v=3.11.174",
   "./lyrics-cards.js?v=primary-2026-101",
-  "./script-v528.js?v=529",
+  "./script-v528.js?v=530",
   "./library.json",
   "./manifest.json",
   "./favicon.ico",
@@ -31,6 +31,32 @@ const CORE_ASSETS = [
 ];
 
 const OFFLINE_PDFS = [
+  "./music/Primary-2027/004 - I Lived in Heaven.pdf",
+  "./music/Primary-2027/005 - I Know My Father Lives.pdf",
+  "./music/Primary-2027/014 - I Pray in Faith.pdf",
+  "./music/Primary-2027/019 - We Thank Thee, O God, for a Prophet.pdf",
+  "./music/Primary-2027/044 - Mary’s Lullaby.pdf",
+  "./music/Primary-2027/061 - Jesus Said Love Everyone.pdf",
+  "./music/Primary-2027/096 - Faith.pdf",
+  "./music/Primary-2027/1002 - When the Savior Comes Again.pdf",
+  "./music/Primary-2027/1024 - I Have Faith in the Lord Jesus Christ.pdf",
+  "./music/Primary-2027/1026 - Holy Places.pdf",
+  "./music/Primary-2027/1037 - I’m Gonna Live So God Can Use Me.pdf",
+  "./music/Primary-2027/105 - The Holy Ghost.pdf",
+  "./music/Primary-2027/116 - Come, Follow Me.pdf",
+  "./music/Primary-2027/116 - The Books in the New Testament.pdf",
+  "./music/Primary-2027/142 - Sweet Hour of Prayer.pdf",
+  "./music/Primary-2027/145b - Kindness Begins with Me.pdf",
+  "./music/Primary-2027/160 - Choose the Right Way.pdf",
+  "./music/Primary-2027/177 - Teach Me to Walk in the Light.pdf",
+  "./music/Primary-2027/190 - Love Is Spoken Here.pdf",
+  "./music/Primary-2027/192 - Home.pdf",
+  "./music/Primary-2027/198b - When We’re Helping.pdf",
+  "./music/Primary-2027/239 - Choose the Right.pdf",
+  "./music/Primary-2027/294 - Love at Home.pdf",
+  "./music/Primary-2027/301 - I Am a Child of God.pdf",
+  "./music/Primary-2027/304 - Teach Me to Walk in the Light.pdf",
+
   "./music/Primary-2027/089 - The Priesthood Is Restored.pdf",
   "./music/Primary-2027/100 - Baptism.pdf",
   "./music/Primary-2027/146 - Keep the Commandments.pdf",
